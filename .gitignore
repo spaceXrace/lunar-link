@@ -1,0 +1,15 @@
+# Build outputs
+dist/
+*.o
+*.out
+*.elf
+*.bin
+lunar-link
+lunar-link-armv7
+
+# Editor / OS noise
+.idea/
+*.iml
+.DS_Store
+*.swp
+*~

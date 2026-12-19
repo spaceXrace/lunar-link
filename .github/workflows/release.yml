@@ -1,0 +1,76 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (without leading v)'
+        required: false
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install clang and lld
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld
+
+      - name: Resolve version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VER="${{ inputs.version }}"
+          else
+            VER="${GITHUB_REF_NAME#v}"
+          fi
+          VER="${VER#v}"
+          if [ -z "$VER" ]; then
+            VER="1.0.0"
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: ./build.sh
+
+      - name: Generate checksums
+        run: |
+          cd dist
+          sha256sum lunar-link-armv7 > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Verify static ARM 32-bit binary
+        run: |
+          file dist/lunar-link-armv7
+          info="$(file -b dist/lunar-link-armv7)"
+          echo "$info"
+          echo "$info" | grep -q 'ELF 32-bit'
+          echo "$info" | grep -q 'ARM'
+          echo "$info" | grep -q 'statically linked'
+          echo "$info" | grep -q 'EABI5'
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/lunar-link-armv7 dist/SHA256SUMS.txt --clobber
+          else
+            gh release create "$TAG" \
+              dist/lunar-link-armv7 \
+              dist/SHA256SUMS.txt \
+              --title "Lunar Link $TAG" \
+              --generate-notes
+          fi
