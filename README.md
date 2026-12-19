@@ -24,7 +24,6 @@
 Lunar Link consists of two lightweight halves:
 
 - **Android receiver *(this repository)*:** A tiny freestanding static ARMv7 Linux binary (`lunar-link-armv7`, **~4.4 KB**) that listens on **UDP port `27183`** and opens `/dev/uhid` to create a real virtual Linux HID composite device (Mouse + Keyboard + Consumer Control) with a **600 ms safety watchdog** that releases any held button if the connection goes idle.
-  - **Why a static binary instead of an APK?** Android's SELinux policy blocks normal sandboxed APKs from opening `/dev/uhid`. Running as a standalone binary via standard ADB shell (`/data/local/tmp/lunar-link -d`) requires **no root on Android**.
 - **webOS sender *(integrated in [Lunar UI for webOS](https://github.com/spaceXrace/lunar-webos))*:** Captures the LG Magic Remote on the configured HDMI input, streams HID packets to Android, keeps TV volume/mute local, and syncs cursor visibility (**UDP port `27184`**) with **[Lunar Launcher](https://github.com/spaceXrace/lunar-android)**.
 
 ---
